@@ -64,8 +64,8 @@ if (h.accepted) console.log((await h.done).status); // "filled", "failed" or "un
 - `slippage` has no default. `{ type: "Fixed", bps }` signs exactly `bps`. `Auto` signs the larger of `minBps` and 4%,
   at most `maxBps`, on a pool route (Rhea classic, DCL, Plach), and `maxBps` on a launchpad curve or a Shards route.
 - `connect` creates the account for a new user, in one wallet approval, funded with `fundYocto`. That must be at
-  least `await sdk.minFunding()` (0.7 NEAR on mainnet). `sdk.status(owner)` says beforehand what `connect` will ask
-  the wallet (`new`, `needs-device` or `ready`) without asking it.
+  least `await sdk.minFunding()` (0.2 NEAR on mainnet). `sdk.status(owner)` says beforehand what `connect` will ask
+  the wallet (`new`, `needs-device` or `ready`) without asking it. Pass `approveBuilder` to approve a builder fee in the same wallet approval.
 - `execute` refuses a quote until every confirm of `guardrails` is passed back in `confirmed`. It returns
   `{ accepted: false, reason }` when it sent nothing, for example while a trade of the same token and side is still
   running.
@@ -94,8 +94,8 @@ That quote has no blockers and can't be signed: `execute` and `dryRun` throw `Qu
 
 ## More of the API
 
-- `account.placeLimit(order, { builder })` places a 24/7 order. UNRLZD's executor fires it within its stored terms (token, amount, venues, minimum out).
-  `account.orders()` reads the account's orders on chain, and `account.cancelOrder(orderId)` cancels one.
+- `account.placeLimit(order, { builder })` places a limit order. UNRLZD's executor fires it within its stored terms (token, amount, venues, minimum out).
+  `account.orders()` reads the account's orders on chain, `account.updateOrder(update)` edits an active order in place, and `account.cancelOrder(orderId)` cancels one.
 - `account.deposit({ amount, token })` deposits from the owner's NEAR wallet. `account.depositAddress({ asset })`
   gives an address to deposit to from another chain or an exchange.
 - `account.withdraw(token, amount)` withdraws to the owner.
@@ -103,6 +103,9 @@ That quote has no blockers and can't be signed: `execute` and `dryRun` throw `Qu
   `account.feed()` adds the account's own channels.
 - The SDK's notices are not printed: pass `logger: console` to `new Unrlzd` to see them. Refusals and failures are
   still thrown or returned.
+- `rpc` (an option of `new Unrlzd`) replaces the default NEAR RPC list. It needs endpoints of two independent operators
+  (two hosts of one provider count once; a `foreground` paid fallback counts for none) because every signed minimum is
+  read on two; `new Unrlzd` throws on a list with fewer.
 
 Every call, with its options and errors, is on the [SDK page](https://docs.unrealized.trade/developers/sdk/).
 
@@ -176,21 +179,22 @@ The full model is on the [Security model](https://docs.unrealized.trade/develope
 
 ## Builder fees
 
-Fee on top will be enabled once our core contract is upgraded. Until then `maxBuilderFee(user, builder)` returns `0`,
-and sending `f > 0` or calling `approveBuilderFee` throws `BuilderFeeUnavailable` (`NEEDS_CONTRACT`). Send `f: 0`.
+Builder fees up to 1.00% (`1000` tenths of a bp) on top of UNRLZD's 0.75% platform fee settle in the same trade once the owner approves your builder account. Pass `approveBuilder: { builder, maxFee }` to `sdk.connect` when creating a new account, or call `account.approveBuilderFee({ builder, maxFeeRate })` later (1 yoctoNEAR from the owner's wallet; `0` revokes). Server-key apps can hand the transaction from `buildOwnerApproveBuilderTx` to the owner's wallet.
+
+Read approvals with `sdk.maxBuilderFee(owner, builder)` or `account.builderApprovals()`. Pass `builder: { b, f }` to `account.execute`, `account.dryRun` and `account.placeLimit` on on-chain routes; 1Click cross-chain routes take `f: 0`.
 
 What a builder earns, and how it is paid, is on the [Builder codes](https://docs.unrealized.trade/developers/builder-codes/)
 page.
 
 ## Example
 
-[`examples/basic`](examples/basic) is a page (connect, quote, buy, sell, a 24/7 order) and a server script, on
+[`examples/basic`](examples/basic) is a page (connect, quote, buy, sell, a limit order) and a server script, on
 `@unrlzd/sdk` from npm, with every trade tagged with your builder code.
 
 ## Versioning
 
 `@unrlzd/sdk` follows semantic versioning. Before 1.0, a minor release (0.1 to 0.2) can change the API and a patch
-release doesn't, so `^0.1.0` takes patches only. Every release is in the [changelog](CHANGELOG.md).
+release doesn't, so `^0.2.0` takes patches only. Every release is in the [changelog](CHANGELOG.md).
 
 The SDK reads the account's config, including its contract version, and asks for builder fees only from a version
 that supports them.

@@ -43,7 +43,7 @@ on("connect", async () => {
   const [first] = await wallet.getAccounts();
   if (!first) throw new Error("no account in the wallet");
   const owner = nearConnectWallet(wallet, { accountId: first.accountId, network: NETWORK });
-  // a new user's account is created with the factory's minimum funding (0.7 NEAR on mainnet), from their wallet
+  // a new user's account is created with the factory's minimum funding (0.2 NEAR on mainnet), from their wallet
   ({ account } = await sdk.connect(owner, { fundYocto: await sdk.minFunding() }));
   el("account").textContent = account.accountId;
   for (const id of ["quote", "buy", "sell", "place"]) el(id).disabled = false;

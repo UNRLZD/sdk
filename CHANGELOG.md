@@ -3,6 +3,20 @@
 Every release of `@unrlzd/sdk` on npm, newest first. Versions follow [semantic versioning](https://semver.org); before
 1.0, a minor release can change the API.
 
+## 0.2.0 (2026-12-09)
+
+Owner-approved builder fees, in-place limit order edits, 0.2 NEAR minimum funding, and browser quote checks for non-hub limit orders.
+
+What changed:
+
+- Builder fees (`builder: { b, f }`, 0 to 1000 tenths of a bp) work on `account.execute`, `account.dryRun`, `account.quote` and `account.placeLimit` for Trading Account 1.7.0+ accounts. 1Click cross-chain routes reject `f > 0` with `E_BUILDER_ROUTE` before signing.
+- Owner builder approvals: `account.approveBuilderFee({ builder, maxFeeRate, wallet? })`, `account.builderApprovals()`, `sdk.maxBuilderFee(owner, builder)`, `sdk.connect(..., { approveBuilder })` on account creation, and the `buildOwnerApproveBuilderTx` and `BuilderApproval` exports.
+- Settled trade outcomes return `outcome.builderFeeCharged` alongside `outcome.feeCharged`.
+- Mainnet `MIN_FUNDING` and the factory fallback moved to 0.2 NEAR (Factory 1.4.0).
+- Added `account.updateOrder(update)` and the `OrderUpdate` export. `placeLimit({ expiresAtMs })` no longer enforces the 90-day client cap on 1.7.0+ accounts.
+- Limit orders in a browser on tokens paired only with non-hub quote tokens check NEAR Intents through `POST /v1/intents/trade/quote` with CORS. An unanswered on-chain price check throws `NoReferenceError` containing `"Couldn't check"`.
+- Every signed minimum is read on two independent RPC operators at the same block. `new Unrlzd` throws if the `rpc` list has free endpoints of fewer than two operators (two hosts of one provider, such as free.rpc.fastnear.com and rpc.mainnet.fastnear.com, count once; an endpoint with `proof: false` or `foreground: true` counts for none). The default lists are unaffected.
+
 ## 0.1.2 (2026-10-29)
 
 Fewer paid reads, complete key reads, and quotes checked on the SDK's own on-chain reads. No export was added or removed. Five exported types gained a field or a value:
